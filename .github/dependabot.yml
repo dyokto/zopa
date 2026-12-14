@@ -5,6 +5,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # vhs-action v3 only installs vhs v2, and demo/demo.tape is written
+      # for vhs v0.12 (see .github/workflows/demo.yml). Move both together.
+      - dependency-name: charmbracelet/vhs-action
+        update-types: ["version-update:semver-major"]
     groups:
       ci:
         patterns:
