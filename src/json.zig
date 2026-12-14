@@ -385,6 +385,25 @@ const Parser = struct {
 /// Decode the escape sequences inside a JSON string. Output length
 /// is bounded by input length, so a single up-front allocation is
 /// always enough.
+/// Exactly four hexadecimal digits, nothing else. `std.fmt.parseInt`
+/// also accepts a leading `+` or `-` and `_` between digits, so
+/// `"\u+041"` and `"\u0_41"` would otherwise decode to `A` while
+/// RFC 8259 section 7 and the service behind the proxy refuse them.
+fn hex4(digits: []const u8) ParseError!u16 {
+    if (digits.len != 4) return error.InvalidUnicode;
+    var v: u16 = 0;
+    for (digits) |c| {
+        const d: u16 = switch (c) {
+            '0'...'9' => c - '0',
+            'a'...'f' => c - 'a' + 10,
+            'A'...'F' => c - 'A' + 10,
+            else => return error.InvalidUnicode,
+        };
+        v = v * 16 + d;
+    }
+    return v;
+}
+
 fn decodeEscapes(allocator: std.mem.Allocator, raw: []const u8) ParseError![]u8 {
     var out = try allocator.alloc(u8, raw.len);
     var oi: usize = 0;
@@ -438,7 +457,7 @@ fn decodeEscapes(allocator: std.mem.Allocator, raw: []const u8) ParseError![]u8 
             },
             'u' => {
                 if (i + 4 > raw.len) return error.InvalidUnicode;
-                const cu1 = std.fmt.parseInt(u16, raw[i .. i + 4], 16) catch return error.InvalidUnicode;
+                const cu1 = try hex4(raw[i .. i + 4]);
                 i += 4;
 
                 var cp: u21 = undefined;
@@ -448,7 +467,7 @@ fn decodeEscapes(allocator: std.mem.Allocator, raw: []const u8) ParseError![]u8 
                     if (i + 6 > raw.len or raw[i] != '\\' or raw[i + 1] != 'u') {
                         return error.InvalidUnicode;
                     }
-                    const cu2 = std.fmt.parseInt(u16, raw[i + 2 .. i + 6], 16) catch return error.InvalidUnicode;
+                    const cu2 = try hex4(raw[i + 2 .. i + 6]);
                     if (cu2 < 0xDC00 or cu2 > 0xDFFF) return error.InvalidUnicode;
                     i += 6;
                     const high: u21 = cu1 - 0xD800;
@@ -911,6 +930,31 @@ test "parse: lone surrogate is rejected" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     try testing.expectError(error.InvalidUnicode, parse(arena.allocator(), "\"\\uDC00\""));
+}
+
+test "parse: a \\u escape must be exactly four hex digits" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+
+    for ([_][]const u8{
+        "\"\\u+041\"",
+        "\"\\u0_41\"",
+        "\"\\u-000\"",
+        "\"\\u00g1\"",
+        "\"\\u d41\"",
+        "\"\\u00\"",
+        "\"\\ud83d\\u+e00\"",
+    }) |src| {
+        try testing.expectError(error.InvalidUnicode, parse(arena.allocator(), src));
+    }
+}
+
+test "parse: a raw control byte in a string is refused" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+
+    try testing.expectError(error.InvalidString, parse(arena.allocator(), "\"a\x01b\""));
+    try testing.expectError(error.InvalidString, parse(arena.allocator(), "\"\\u0041\x1fb\""));
 }
 
 test "parse: nesting cap" {

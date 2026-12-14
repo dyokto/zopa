@@ -8,6 +8,10 @@ All notable changes are recorded here. Format follows [Keep a Changelog][kac]; r
 
 - Repository moved from `kanywst/zopa` to `dyokto/zopa`. GitHub redirects the old URL, and `build.zig.zon` never carried the owner, so clones and `zig fetch` keep working. The next release is signed as `dyokto/zopa`; [SECURITY.md](SECURITY.md) shows which identity to verify for which release. Images built from the next push publish to `ghcr.io/dyokto/zopa`; the `ghcr.io/kanywst/zopa` tags stay where they are.
 
+### Fixed
+
+- **A `\u` escape accepted `+`, `-` and `_` in place of hex digits.** The decoder handed the four bytes after `\u` to `std.fmt.parseInt`, so `"\u+041"` and `"\u0_41"` decoded to `A`, and `"\ud83d\u+e00"` passed as a surrogate pair, while RFC 8259 and the service behind the proxy refuse them. An escape must now be exactly four hex digits; anything else is a parse error (`-1`, deny). ([#96](https://github.com/dyokto/zopa/issues/96))
+
 ## [0.8.0] - 2026-11-24
 
 One feature: Rego's key-value iteration converts.
