@@ -4,6 +4,10 @@ All notable changes are recorded here. Format follows [Keep a Changelog][kac]; r
 
 ## [Unreleased]
 
+### Added
+
+- **A conformance fixture for sets behind a ref.** `36_set_ref.json` walks a set bound to a local variable, and one nested in an object, with `some`, `every`, `some k, v` and `in`, and checks that a repeated member is counted once. Every case is checked against `opa eval`. This closes goal 2 of `docs/proposals/composite-ref-iteration.md`; no evaluator change was needed.
+
 ### Changed
 
 - Repository moved from `kanywst/zopa` to `dyokto/zopa`. GitHub redirects the old URL, and `build.zig.zon` never carried the owner, so clones and `zig fetch` keep working. The next release is signed as `dyokto/zopa`; [SECURITY.md](SECURITY.md) shows which identity to verify for which release. Images built from the next push publish to `ghcr.io/dyokto/zopa`; the `ghcr.io/kanywst/zopa` tags stay where they are.
