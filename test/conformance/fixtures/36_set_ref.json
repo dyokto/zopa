@@ -1,0 +1,97 @@
+{
+  "name": "set_ref",
+  "note": "A set bound to a local variable, and one nested in an object, walked through a ref rather than written in place. `some` and `every` iterate its members, `some k, v` binds each member as its own key, `in` tests membership, and a set literal with a repeated member equals the set without it and counts it once. A non-string role never matches a member.",
+  "rego": "package authz\n\nimport rego.v1\n\ndefault allow := false\n\nallow if {\n\troles := {\"admin\", \"ops\"}\n\tsome r in roles\n\tr == input.role\n}\n\nallow if {\n\tinput.mode == \"every\"\n\troles := {\"read\", \"list\"}\n\tevery r in roles {\n\t\tr != input.ban\n\t}\n}\n\nallow if {\n\tinput.mode == \"nested\"\n\tt := {\"teams\": {\"ops\": {\"alice\", \"bob\"}}}\n\tsome u in t.teams.ops\n\tu == input.user\n}\n\nallow if {\n\tinput.mode == \"key\"\n\troles := {\"x\", \"y\"}\n\tsome k, v in roles\n\tk == v\n\tk == input.role\n}\n\nallow if {\n\tinput.mode == \"member\"\n\troles := {\"x\", \"y\"}\n\tinput.role in roles\n}\n\nallow if {\n\tinput.mode == \"equal\"\n\troles := {\"x\", \"y\", \"x\"}\n\troles == {\"y\", \"x\"}\n\tcount(roles) == input.n\n}\n",
+  "cases": [
+    {
+      "input": {
+        "role": "ops"
+      },
+      "expected": 1
+    },
+    {
+      "input": {
+        "role": "dev"
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "role": [
+          "ops"
+        ]
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "mode": "every",
+        "ban": "write"
+      },
+      "expected": 1
+    },
+    {
+      "input": {
+        "mode": "every",
+        "ban": "list"
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "mode": "nested",
+        "user": "bob"
+      },
+      "expected": 1
+    },
+    {
+      "input": {
+        "mode": "nested",
+        "user": "carol"
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "mode": "key",
+        "role": "y"
+      },
+      "expected": 1
+    },
+    {
+      "input": {
+        "mode": "key",
+        "role": "z"
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "mode": "member",
+        "role": "x"
+      },
+      "expected": 1
+    },
+    {
+      "input": {
+        "mode": "member",
+        "role": "z"
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "mode": "equal",
+        "n": 2
+      },
+      "expected": 1
+    },
+    {
+      "input": {
+        "mode": "equal",
+        "n": 3
+      },
+      "expected": 0
+    }
+  ]
+}
