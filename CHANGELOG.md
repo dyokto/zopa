@@ -1,15 +1,27 @@
 # Changelog
 
-All notable changes are recorded here. Format follows [Keep a Changelog][kac]; releases follow [Semantic Versioning][semver] once the first stable tag ships.
+All notable changes are recorded here. Format follows [Keep a Changelog][kac]; releases follow [Semantic Versioning][semver].
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-24
+
+The exports, the policy AST and the proxy-wasm callbacks are stable; [docs/stability.md](docs/stability.md) lists what 1.x keeps.
+
+**Upgrade notes**: a policy or plugin configuration with a field zopa does not know no longer builds. `rego2ast.py` never emitted one, so only hand-written ones are affected.
+
+Release build: **78296 bytes (~76 KB)**, up 1071 from v0.8.0, mostly for the field checks.
+
 ### Added
+
+- **A stability policy**, and a test that fails when an export, its parameter count or an import changes.
 
 - **A conformance fixture for sets behind a ref.** `36_set_ref.json` walks a set bound to a local variable, and one nested in an object, with `some`, `every`, `some k, v` and `in`, and checks that a repeated member is counted once. Every case is checked against `opa eval`. This closes goal 2 of `docs/proposals/composite-ref-iteration.md`; no evaluator change was needed.
 
 ### Changed
 
+- **Unknown fields are refused when the policy is built** (`error.UnknownMember`), in every AST node, the `policy` wrapper and each `targets` entry. They were skipped, so a rule whose `body` was misspelled had no conditions and always allowed.
+- **A `default` that is not a boolean, and a `default` rule with conditions in its `body`, are refused** (`error.InvalidDefault`, `error.DefaultWithBody`). The first read as `false`; the second never looked at the body.
 - Repository moved from `kanywst/zopa` to `dyokto/zopa`. GitHub redirects the old URL, and `build.zig.zon` never carried the owner, so clones and `zig fetch` keep working. The next release is signed as `dyokto/zopa`; [SECURITY.md](SECURITY.md) shows which identity to verify for which release. Images built from the next push publish to `ghcr.io/dyokto/zopa`; the `ghcr.io/kanywst/zopa` tags stay where they are.
 
 ### Fixed
@@ -328,7 +340,8 @@ First tagged release. Public surface (export names, AST schema, callback semanti
 
 [kac]: https://keepachangelog.com/en/1.1.0/
 [semver]: https://semver.org/spec/v2.0.0.html
-[Unreleased]: https://github.com/dyokto/zopa/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/dyokto/zopa/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/dyokto/zopa/compare/v0.8.0...v1.0.0
 [0.8.0]: https://github.com/kanywst/zopa/releases/tag/v0.8.0
 [0.7.0]: https://github.com/kanywst/zopa/releases/tag/v0.7.0
 [0.6.1]: https://github.com/kanywst/zopa/releases/tag/v0.6.1

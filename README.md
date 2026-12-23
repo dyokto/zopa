@@ -2,23 +2,23 @@
 
 # zopa
 
-Tiny, zero-allocation authorization engine for proxy-wasm and the edge. ~75 KB. No GC. No deps.
+Tiny, zero-allocation authorization engine for proxy-wasm and the edge. ~76 KB. No GC. No deps.
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![CI](https://github.com/dyokto/zopa/actions/workflows/ci.yml/badge.svg)](https://github.com/dyokto/zopa/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/dyokto/zopa/badge)](https://securityscorecards.dev/viewer/?uri=github.com/dyokto/zopa) [![Zig](https://img.shields.io/badge/zig-0.17.0-orange.svg)](https://ziglang.org)
 
 **What it is:** an authorization engine that fits in a proxy-wasm filter, so you can enforce policy at the edge without putting a 40 MB sidecar next to every proxy.
 
-**Why it exists:** the usual way to run policy in Envoy is to call out to OPA, or to compile each policy to its own WASM module with `opa build -t wasm` and load that into the VM. Calling out to OPA puts a 40 MB binary and ~23 MB resident next to every proxy, answering in ~140 us over the loopback. zopa is one ~75 KB module that serves every policy, allocates from an arena it resets after every request, and answers in under a microsecond on simple rules. You give up the Rego *language* and keep the decisions: zopa runs a compiled Rego-shaped AST, not source. See [Numbers](#numbers) for where that trade does and does not pay off; OPA's WASM build is the closer competitor than its size suggests.
+**Why it exists:** the usual way to run policy in Envoy is to call out to OPA, or to compile each policy to its own WASM module with `opa build -t wasm` and load that into the VM. Calling out to OPA puts a 40 MB binary and ~23 MB resident next to every proxy, answering in ~140 us over the loopback. zopa is one ~76 KB module that serves every policy, allocates from an arena it resets after every request, and answers in under a microsecond on simple rules. You give up the Rego *language* and keep the decisions: zopa runs a compiled Rego-shaped AST, not source. See [Numbers](#numbers) for where that trade does and does not pay off; OPA's WASM build is the closer competitor than its size suggests.
 
 Hosts hand it a request input and a policy AST, both as JSON; zopa returns allow, deny, or error. It runs as a [proxy-wasm][pw] filter in Envoy or any other proxy-wasm 0.2.1 host, and the same binary works as a plain `WebAssembly.Module` for hosts that just want to call `evaluate(input, ast)`.
 
-**Status: alpha.** The AST covers a subset of Rego: **39 of the 54 constructs** probed by `zig build test-coverage`, with the gaps named rather than described as "useful" (see [Rego coverage](#rego-coverage)). CI runs the suite under three wasm hosts (Node, wasmtime, and a real Envoy). Export names, AST schema, and callback semantics will change before 1.0.
+The AST covers a subset of Rego: **39 of the 54 constructs** probed by `zig build test-coverage`, with the gaps named rather than described as "useful" (see [Rego coverage](#rego-coverage)). CI runs the suite under three wasm hosts (Node, wasmtime, and a real Envoy). The exports, the AST and the callbacks follow the [stability policy](docs/stability.md).
 
 [pw]: https://github.com/proxy-wasm/spec
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="demo/demo-dark.gif">
-  <img alt="wc -c shows the size of the release build of zopa.wasm, about 75 KB. With a Rego policy that allows GET, and DELETE only for admins, Node calls the module: an admin's DELETE returns 1 (allow), a guest's DELETE returns 0 (deny), and input that does not parse returns -1 (error, treated as deny)" src="demo/demo-light.gif" width="800">
+  <img alt="wc -c shows the size of the release build of zopa.wasm, about 76 KB. With a Rego policy that allows GET, and DELETE only for admins, Node calls the module: an admin's DELETE returns 1 (allow), a guest's DELETE returns 0 (deny), and input that does not parse returns -1 (error, treated as deny)" src="demo/demo-light.gif" width="800">
 </picture>
 
 ## Quick start
@@ -29,8 +29,8 @@ Grab the module and make one decision, in about thirty seconds:
 
 ```bash
 # from a release (cosign-signed, with SLSA provenance)
-curl -fsSLO https://github.com/dyokto/zopa/releases/download/v0.8.0/zopa-v0.8.0.wasm
-mv zopa-v0.8.0.wasm zopa.wasm
+curl -fsSLO https://github.com/dyokto/zopa/releases/download/v1.0.0/zopa-v1.0.0.wasm
+mv zopa-v1.0.0.wasm zopa.wasm
 
 # or from the container image, rebuilt on every push to main
 docker create --name zopa ghcr.io/dyokto/zopa:edge && \
@@ -75,7 +75,7 @@ free(ip); free(ap);
 Or build it yourself. It is one command, with no dependencies to resolve:
 
 ```bash
-zig build --release=small        # -> zig-out/bin/zopa.wasm, ~75 KB
+zig build --release=small        # -> zig-out/bin/zopa.wasm, ~76 KB
 ```
 
 ## Numbers
@@ -94,7 +94,7 @@ Per-decision cost, microseconds:
 
 | | zopa | OPA (wasm) | OPA (sidecar) |
 | --- | --- | --- | --- |
-| deployed artifact | **75 KB**, all policies | 131 KB **per policy** | n/a |
+| deployed artifact | **76 KB**, all policies | 131 KB **per policy** | n/a |
 | memory after warm-up | 1.3-1.6 MB | **128 KB** | 23 MB |
 | cold start | **0.4-1.3 ms** | 0.5-1.5 ms | 57-60 ms |
 
@@ -128,7 +128,7 @@ Four of these are worth reading twice if you have used zopa before v0.4.1. `with
 
 ## Why zopa
 
-**Size, and what it actually buys.** A release build is around 75 KB, and it is the *same* 75 KB no matter how many policies you run through it. `opa build -t wasm` produces 134 KB for a one-line policy and 149 KB for a sixty-rule one, roughly 1.8-2x zopa per module, and one module per policy rather than one for the fleet. That is a real advantage but a narrower one than this README used to claim: the ~30 MB figure often quoted for "OPA in WASM" is the OPA *binary* (40 MB here), not what its WASM backend emits. Cedar and Casbin don't ship as wasm modules at all.
+**Size, and what it actually buys.** A release build is around 76 KB, and it is the *same* 76 KB no matter how many policies you run through it. `opa build -t wasm` produces 134 KB for a one-line policy and 149 KB for a sixty-rule one, roughly 1.8-2x zopa per module, and one module per policy rather than one for the fleet. That is a real advantage but a narrower one than this README used to claim: the ~30 MB figure often quoted for "OPA in WASM" is the OPA *binary* (40 MB here), not what its WASM backend emits. Cedar and Casbin don't ship as wasm modules at all.
 
 **Allocation profile.** Every evaluation runs against a single `std.heap.ArenaAllocator` that is reset with `.retain_capacity` after each call. After a brief warm-up, `memory.grow` doesn't fire again, and the wasm linear memory footprint stays flat regardless of throughput.
 
@@ -146,7 +146,7 @@ Four of these are worth reading twice if you have used zopa before v0.4.1. `with
 
 ## When not to use zopa
 
-Reaching for the wrong tool costs more than the 75 KB saves:
+Reaching for the wrong tool costs more than the 76 KB saves:
 
 - **You need the Rego language, not a subset.** Comprehensions, `http.send`, partial evaluation and most builtins are not here. Run OPA.
 - **You need a management plane.** Bundle distribution, decision logs, status APIs, policy hot-reload from a server. That is what OPA is for; zopa is a decision function with a configure hook.
@@ -270,7 +270,7 @@ You need Zig 0.17.0:
 ```bash
 brew install zig                # or download from ziglang.org
 zig build                       # debug build
-zig build --release=small       # ~75 KB optimized .wasm
+zig build --release=small       # ~76 KB optimized .wasm
 ```
 
 The artifact is `zig-out/bin/zopa.wasm`.
@@ -303,11 +303,11 @@ python3 -m venv .venv-test
 |                  | [OPA][opa]               | [Cedar][cedar] | [Casbin][casbin] | zopa                       |
 | ---------------- | ------------------------ | -------------- | ---------------- | -------------------------- |
 | Language         | Go                       | Rust           | Go (+ ports)     | Zig                        |
-| Released as wasm | Yes (~134 KB per policy) | No             | No               | Yes (~75 KB, all policies) |
+| Released as wasm | Yes (~134 KB per policy) | No             | No               | Yes (~76 KB, all policies) |
 | Allocation model | GC                       | RC + arenas    | GC               | per-request arena          |
 | proxy-wasm       | Side project             | No             | No               | First-class                |
 | Policy input     | Rego source              | Cedar source   | CSV / source     | Compiled AST (Rego-shaped) |
-| Maturity         | CNCF Graduated           | Stable         | Mature           | Alpha                      |
+| Maturity         | CNCF Graduated           | Stable         | Mature           | New                        |
 
 [opa]: https://www.openpolicyagent.org/
 [cedar]: https://www.cedarpolicy.com/
@@ -331,8 +331,6 @@ evaluate it inside a proxy-wasm filter without a 40 MB sidecar.
 **Can I run more than one policy in a VM?** Yes. Bundle them as `{"type":"modules","modules":[...]}` and address `(package, rule)` with `evaluate_addressed`. What you can't do today is give two Envoy filters sharing an explicit `vm_id` different policies; the last configure wins. See ROADMAP.
 
 **How does it handle a request body?** Only if the policy has an `allow_body` rule. Without one, the body callback returns immediately and nothing is buffered. With one, the body is accumulated until end of stream and evaluated as `{"body": ..., "body_raw": ..., "body_truncated": ...}`.
-
-**Is the alpha label real?** Yes. The engine is tested but the public surface will move: export names, AST schema, and callback semantics are all still in play before 1.0. Pin a tag.
 
 **Why Zig?** Freestanding wasm with no runtime, no GC, and no allocator you didn't ask for, plus explicit allocator passing, which is what makes the "one arena per request, reset at the end" model expressible at all.
 

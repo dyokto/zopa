@@ -11,8 +11,8 @@ export default {
     'Hosts hand zopa a request input and a policy AST, both as JSON, and get back allow, deny or error. It runs as a proxy-wasm 0.2.1 filter in Envoy, or as a plain WebAssembly module for any host that calls evaluate(input, ast). It runs a compiled subset of Rego, not Rego source, and an error is always a deny.',
   facts: ['Zig', 'one wasm module', 'proxy-wasm 0.2.1', 'Apache-2.0'],
   status: {
-    label: 'Alpha (v0.8.0).',
-    text: 'The AST covers 39 of the 54 Rego constructs probed by zig build test-coverage. Export names, AST schema and callback semantics will change before 1.0.',
+    label: 'v1.0.0.',
+    text: 'The exports, the AST and the callbacks follow the stability policy. The AST covers 39 of the 54 Rego constructs probed by zig build test-coverage.',
   },
   primaryDoc: { slug: 'ast', label: 'Policy AST' },
   verify:
@@ -27,6 +27,7 @@ export default {
     { src: 'docs/authzen.md', slug: 'authzen', title: 'AuthZEN', group: 'Guides' },
     { src: 'docs/ast.md', slug: 'ast', title: 'Policy AST', group: 'Reference' },
     { src: 'docs/architecture.md', slug: 'architecture', group: 'Reference' },
+    { src: 'docs/stability.md', slug: 'stability', group: 'Reference' },
     { src: 'bench/README.md', slug: 'benchmarks', title: 'Benchmarks', group: 'Reference' },
     { src: 'test/conformance/README.md', slug: 'conformance', title: 'OPA conformance', group: 'Reference' },
     { src: 'ROADMAP.md', slug: 'roadmap', title: 'Roadmap', group: 'Project' },
