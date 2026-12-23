@@ -188,6 +188,7 @@ pub fn buildModule(allocator: std.mem.Allocator, node: Value) !Module {
     const t = try requireString(node.object, "type");
 
     if (std.mem.eql(u8, t, "module")) {
+        try json.onlyMembers(node.object, "type package rules");
         const rules_v = try requireField(node.object, "rules");
         if (rules_v != .array) return error.InvalidRules;
         const rules = try allocator.alloc(Rule, rules_v.array.len);
@@ -223,6 +224,7 @@ pub fn buildModulesBundle(allocator: std.mem.Allocator, node: Value) !Modules {
     if (node == .object) {
         if (json.lookupMember(node.object, "type")) |t_v| {
             if (t_v == .string and std.mem.eql(u8, t_v.string, "modules")) {
+                try json.onlyMembers(node.object, "type modules");
                 const list_v = try requireField(node.object, "modules");
                 if (list_v != .array) return error.InvalidModules;
                 const mods = try allocator.alloc(Module, list_v.array.len);
@@ -315,12 +317,13 @@ fn buildRule(allocator: std.mem.Allocator, node: Value) !Rule {
 
     const t = try requireString(obj, "type");
     if (!std.mem.eql(u8, t, "rule")) return error.InvalidRule;
+    try json.onlyMembers(obj, "type name default body value");
 
     const name = try requireString(obj, "name");
-    const is_default = if (json.lookupMember(obj, "default")) |d|
-        (d == .boolean and d.boolean)
-    else
-        false;
+    const is_default = if (json.lookupMember(obj, "default")) |d| blk: {
+        if (d != .boolean) return error.InvalidDefault;
+        break :blk d.boolean;
+    } else false;
 
     const body_slice: []const *const Expr = if (json.lookupMember(obj, "body")) |b_v| body: {
         if (b_v != .array) return error.InvalidRuleBody;
@@ -331,6 +334,9 @@ fn buildRule(allocator: std.mem.Allocator, node: Value) !Rule {
         try rejectReassignment(buf);
         break :body buf;
     } else try allocator.alloc(*const Expr, 0);
+    // The fallback applies without looking at the body, so a condition
+    // written here would never be checked.
+    if (is_default and body_slice.len > 0) return error.DefaultWithBody;
 
     const value_expr: ?*const Expr = if (json.lookupMember(obj, "value")) |v_v|
         try buildExpr(allocator, v_v)
@@ -364,9 +370,11 @@ pub fn buildExpr(allocator: std.mem.Allocator, node: Value) !*Expr {
     const expr = try allocator.create(Expr);
 
     if (std.mem.eql(u8, t, "value")) {
+        try json.onlyMembers(obj, "type value");
         const v = try requireField(obj, "value");
         expr.* = .{ .value = v };
     } else if (std.mem.eql(u8, t, "ref")) {
+        try json.onlyMembers(obj, "type path");
         const path_v = try requireField(obj, "path");
         if (path_v != .array) return error.InvalidPath;
         const parts = try allocator.alloc(Expr.PathSegment, path_v.array.len);
@@ -388,6 +396,7 @@ pub fn buildExpr(allocator: std.mem.Allocator, node: Value) !*Expr {
         }
         expr.* = .{ .ref = parts };
     } else if (std.mem.eql(u8, t, "assign")) {
+        try json.onlyMembers(obj, "type var value");
         const var_v = try requireField(obj, "var");
         if (var_v != .string) return error.InvalidVar;
         if (var_v.string.len == 0) return error.InvalidVar;
@@ -399,10 +408,14 @@ pub fn buildExpr(allocator: std.mem.Allocator, node: Value) !*Expr {
         } };
     } else if (std.mem.eql(u8, t, "compare") or CompareOp.fromString(t) != null) {
         const op = if (std.mem.eql(u8, t, "compare")) op_blk: {
+            try json.onlyMembers(obj, "type op left right");
             const op_v = try requireField(obj, "op");
             if (op_v != .string) return error.InvalidOp;
             break :op_blk CompareOp.fromString(op_v.string) orelse return error.UnknownOp;
-        } else CompareOp.fromString(t).?;
+        } else op_blk: {
+            try json.onlyMembers(obj, "type left right");
+            break :op_blk CompareOp.fromString(t).?;
+        };
 
         const left_v = try requireField(obj, "left");
         const right_v = try requireField(obj, "right");
@@ -412,6 +425,7 @@ pub fn buildExpr(allocator: std.mem.Allocator, node: Value) !*Expr {
             .right = try buildExpr(allocator, right_v),
         } };
     } else if (std.mem.eql(u8, t, "in")) {
+        try json.onlyMembers(obj, "type left right");
         const left_v = try requireField(obj, "left");
         const right_v = try requireField(obj, "right");
         expr.* = .{ .member = .{
@@ -419,9 +433,11 @@ pub fn buildExpr(allocator: std.mem.Allocator, node: Value) !*Expr {
             .right = try buildExpr(allocator, right_v),
         } };
     } else if (std.mem.eql(u8, t, "not")) {
+        try json.onlyMembers(obj, "type expr");
         const inner = try requireField(obj, "expr");
         expr.* = .{ .not = try buildExpr(allocator, inner) };
     } else if (std.mem.eql(u8, t, "set")) {
+        try json.onlyMembers(obj, "type items");
         const items_v = try requireField(obj, "items");
         if (items_v != .array) return error.InvalidItems;
         const items = try allocator.alloc(Value, items_v.array.len);
@@ -430,6 +446,7 @@ pub fn buildExpr(allocator: std.mem.Allocator, node: Value) !*Expr {
         }
         expr.* = .{ .value = .{ .set = items } };
     } else if (std.mem.eql(u8, t, "some") or std.mem.eql(u8, t, "every")) {
+        try json.onlyMembers(obj, "type var key kind source body");
         const var_name = try requireString(obj, "var");
         if (shadowsInput(var_name)) return error.ShadowsInput;
         const source_v = try requireField(obj, "source");
@@ -506,6 +523,7 @@ pub fn buildExpr(allocator: std.mem.Allocator, node: Value) !*Expr {
         else
             .{ .every = iter };
     } else if (std.mem.eql(u8, t, "call")) {
+        try json.onlyMembers(obj, "type name args");
         const name = try requireString(obj, "name");
         const args_v = try requireField(obj, "args");
         if (args_v != .array) return error.InvalidArgs;
@@ -618,6 +636,51 @@ test "buildExpr: compare canonical and shorthand are equivalent" {
         "\"right\":{\"type\":\"value\",\"value\":1}}");
     try testing.expectEqual(CompareOp.eq, canonical.compare.op);
     try testing.expectEqual(CompareOp.eq, shorthand.compare.op);
+}
+
+test "every node refuses a member it does not know" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const v = "{\"type\":\"value\",\"value\":true}";
+    // Each node is complete without the extra member, so the only thing
+    // wrong with it is `typo`.
+    inline for (.{
+        "\"type\":\"value\",\"value\":true",
+        "\"type\":\"ref\",\"path\":[\"input\"]",
+        "\"type\":\"assign\",\"var\":\"x\",\"value\":" ++ v,
+        "\"type\":\"compare\",\"op\":\"eq\",\"left\":" ++ v ++ ",\"right\":" ++ v,
+        "\"type\":\"eq\",\"left\":" ++ v ++ ",\"right\":" ++ v,
+        "\"type\":\"in\",\"left\":" ++ v ++ ",\"right\":" ++ v,
+        "\"type\":\"not\",\"expr\":" ++ v,
+        "\"type\":\"set\",\"items\":[]",
+        "\"type\":\"some\",\"var\":\"x\",\"source\":" ++ v ++ ",\"body\":" ++ v,
+        "\"type\":\"every\",\"var\":\"x\",\"source\":" ++ v ++ ",\"body\":" ++ v,
+        "\"type\":\"call\",\"name\":\"count\",\"args\":[" ++ v ++ "]",
+    }) |node| {
+        _ = try buildExprFromJson(&arena, "{" ++ node ++ "}");
+        try testing.expectError(error.UnknownMember, buildExprFromJson(&arena, "{" ++ node ++ ",\"typo\":1}"));
+    }
+    inline for (.{
+        "\"type\":\"module\",\"rules\":[]",
+        "\"type\":\"modules\",\"modules\":[]",
+    }) |node| {
+        _ = try buildBundleFromJson(&arena, "{" ++ node ++ "}");
+        try testing.expectError(error.UnknownMember, buildBundleFromJson(&arena, "{" ++ node ++ ",\"typo\":1}"));
+    }
+}
+
+test "buildRule: a condition that would never be checked is refused" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const no = "[{\"type\":\"value\",\"value\":false}]";
+    inline for (.{
+        .{ error.UnknownMember, "\"bdoy\":" ++ no },
+        .{ error.InvalidDefault, "\"default\":\"false\"" },
+        .{ error.DefaultWithBody, "\"default\":true,\"body\":" ++ no },
+    }) |case| {
+        try testing.expectError(case[0], buildBundleFromJson(&arena, "{\"type\":\"module\",\"rules\":[" ++
+            "{\"type\":\"rule\",\"name\":\"allow\"," ++ case[1] ++ "}]}"));
+    }
 }
 
 test "buildExpr: rejects an unknown builtin and a wrong argument count" {

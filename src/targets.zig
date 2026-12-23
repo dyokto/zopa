@@ -33,14 +33,14 @@ pub const default_response_rule: []const u8 = "allow_response";
 /// cannot be confused.
 ///
 /// A bare AST carrying a top-level `targets` is refused rather than
-/// treated as either. `ast.buildModulesBundle` ignores members it does
-/// not know, so such a document would otherwise parse fine, take the
-/// defaults, and never read the targets the author wrote -- a
-/// misconfiguration that changes what the filter enforces and says
-/// nothing.
+/// treated as either. The AST builder would refuse the unknown member
+/// too, but this error says what to do about it.
 pub fn shapeOf(config: json.Value) Error!?json.Value {
     if (config != .object) return null;
-    if (json.lookupMember(config.object, "policy")) |policy| return policy;
+    if (json.lookupMember(config.object, "policy")) |policy| {
+        try json.onlyMembers(config.object, "policy targets");
+        return policy;
+    }
     if (json.lookupMember(config.object, "targets") != null) return error.TargetsWithoutPolicyWrapper;
     return null;
 }
@@ -56,8 +56,7 @@ pub const Target = struct {
     package: []const u8,
     rule: []const u8,
     /// `false` for an audit target: the decision is logged and the
-    /// request proceeds. Enforcing is the default, so a typo in the
-    /// field name cannot silently turn a blocking rule advisory.
+    /// request proceeds. Enforcing is the default.
     enforce: bool = true,
 };
 
@@ -71,6 +70,7 @@ pub const Error = error{
     NoEnforcingRequestTarget,
     PhaseRuleOutsideDefaultPackage,
     TargetsWithoutPolicyWrapper,
+    UnknownMember,
     UnknownPhase,
     UnknownOnDeny,
     TargetRuleMissing,
@@ -108,6 +108,7 @@ pub fn build(
     for (targets_v.array) |entry| {
         if (entry != .object) return error.MalformedTargets;
         const obj = entry.object;
+        try json.onlyMembers(obj, "phase package rule on_deny");
 
         const phase_v = json.lookupMember(obj, "phase") orelse return error.MalformedTargets;
         const rule_v = json.lookupMember(obj, "rule") orelse return error.MalformedTargets;
@@ -118,9 +119,7 @@ pub fn build(
             break :blk p.string;
         } else "";
 
-        // Enforcing unless the deployment says otherwise, so a
-        // misspelled field cannot quietly make a blocking rule
-        // advisory.
+        // Enforcing unless the deployment says otherwise.
         const enforce = if (json.lookupMember(obj, "on_deny")) |od| blk: {
             if (od != .string) return error.MalformedTargets;
             if (std.mem.eql(u8, od.string, "deny")) break :blk true;
@@ -256,14 +255,20 @@ test "targets: a block names the pairs each phase evaluates" {
     try testing.expectEqual(@as(usize, 0), set.body.len);
 }
 
-test "targets: enforcing is the default so a typo cannot make a rule advisory" {
+test "targets: enforcing is the default and a misspelled field is refused" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
 
     const set = try withTargets(&arena,
-        \\{"phase":"request","package":"authz","rule":"allow","on_dney":"log"}
+        \\{"phase":"request","package":"authz","rule":"allow"}
     );
     try testing.expect(set.request[0].enforce);
+    try testing.expectError(Error.UnknownMember, withTargets(&arena,
+        \\{"phase":"request","package":"authz","rule":"allow","on_dney":"log"}
+    ));
+
+    const config = try json.parse(arena.allocator(), "{\"policy\":{},\"tragets\":[]}");
+    try testing.expectError(Error.UnknownMember, shapeOf(config));
 }
 
 test "targets: a block that would leave the request phase unguarded is refused" {

@@ -241,8 +241,11 @@ fn compilePolicy(policy_bytes: []const u8) bool {
 
     // Which shape this is -- and whether it is a coherent one at all --
     // is decided in `targets.zig`, where a unit test can reach it.
-    const wrapped_policy = targets_mod.shapeOf(config) catch {
-        logMsg(log_level_error, "zopa: configuration carries `targets` without a `policy` wrapper; the targets would be ignored");
+    const wrapped_policy = targets_mod.shapeOf(config) catch |err| {
+        switch (err) {
+            error.UnknownMember => logMsg(log_level_error, "zopa: configuration has a member other than `policy` and `targets`"),
+            else => logMsg(log_level_error, "zopa: configuration carries `targets` without a `policy` wrapper"),
+        }
         return false;
     };
     const wrapped = wrapped_policy != null;
@@ -252,6 +255,7 @@ fn compilePolicy(policy_bytes: []const u8) bool {
         switch (err) {
             error.UnknownBuiltin => logMsg(log_level_error, "zopa: policy calls a builtin zopa does not have"),
             error.BuiltinArity => logMsg(log_level_error, "zopa: policy calls a builtin with the wrong number of arguments"),
+            error.UnknownMember => logMsg(log_level_error, "zopa: policy AST has a member zopa does not know"),
             else => logMsg(log_level_error, "zopa: policy AST is malformed"),
         }
         return false;
@@ -259,6 +263,7 @@ fn compilePolicy(policy_bytes: []const u8) bool {
 
     const targets = targets_mod.build(allocator, bundle, if (wrapped) config else null) catch |err| {
         switch (err) {
+            error.UnknownMember => logMsg(log_level_error, "zopa: target has a member zopa does not know"),
             error.UnknownPhase => logMsg(log_level_error, "zopa: target names an unknown phase"),
             error.UnknownOnDeny => logMsg(log_level_error, "zopa: target has an unknown on_deny"),
             error.TargetRuleMissing => logMsg(log_level_error, "zopa: target names a rule the policy does not define"),

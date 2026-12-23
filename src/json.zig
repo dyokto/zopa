@@ -531,6 +531,18 @@ pub fn lookupMember(members: []const Value.Member, key: []const u8) ?Value {
     return null;
 }
 
+/// Refuse a member outside `known`, a space-separated list. A misspelled
+/// member that is skipped changes what a policy means: a rule whose
+/// `body` is spelled `bdoy` has no conditions and always holds.
+pub noinline fn onlyMembers(members: []const Value.Member, known: []const u8) error{UnknownMember}!void {
+    for (members) |m| {
+        var names = std.mem.tokenizeScalar(u8, known, ' ');
+        while (names.next()) |name| {
+            if (std.mem.eql(u8, m.key, name)) break;
+        } else return error.UnknownMember;
+    }
+}
+
 /// Strict structural equality. Different kinds compare unequal.
 /// Object and set comparison ignores member order.
 pub fn valueEquals(a: Value, b: Value) bool {
