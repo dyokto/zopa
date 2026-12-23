@@ -8,7 +8,7 @@ All notable changes are recorded here. Format follows [Keep a Changelog][kac]; r
 
 The exports, the policy AST and the proxy-wasm callbacks are stable; [docs/stability.md](docs/stability.md) lists what 1.x keeps.
 
-**Upgrade notes**: a policy or plugin configuration with a field zopa does not know no longer builds. `rego2ast.py` never emitted one, so only hand-written ones are affected.
+**Upgrade notes**: a policy or plugin configuration with a field zopa does not know no longer builds, nor does a `default` rule with conditions in its `body`, or a `default` that is not a boolean. `rego2ast.py` never emitted one, so only hand-written ones are affected.
 
 Release build: **78296 bytes (~76 KB)**, up 1071 from v0.8.0, mostly for the field checks.
 

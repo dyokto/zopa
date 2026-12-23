@@ -392,6 +392,7 @@ check_rejected envoy-targets-bad-no-wrapper.yaml     "targets without a policy w
 check_rejected envoy-bad-unknown-builtin.yaml        "unknown builtin -> refused"
 check_rejected envoy-bad-builtin-arity.yaml          "builtin with the wrong arity -> refused"
 check_rejected envoy-bad-unknown-member.yaml         "misspelled rule body -> refused"
+check_rejected envoy-bad-default-body.yaml           "default rule with a body -> refused"
 
 if (( failed > 0 )); then
     echo

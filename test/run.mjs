@@ -125,6 +125,16 @@ check(
   decide({}, { type: 'module', rules: [{ type: 'rule', name: 'allow', bdoy: [{ type: 'value', value: false }] }] }),
   -1,
 );
+check(
+  'default that is not a boolean -> error',
+  decide({}, { type: 'module', rules: [{ type: 'rule', name: 'allow', default: 'false' }] }),
+  -1,
+);
+check(
+  'default rule with a body -> error',
+  decide({}, { type: 'module', rules: [{ type: 'rule', name: 'allow', default: true, body: [{ type: 'value', value: false }] }] }),
+  -1,
+);
 
 // ---------------------------------------------------------------------------
 // 1. legacy bare expression -- a literal `true` is wrapped into a
