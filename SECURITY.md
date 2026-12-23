@@ -48,9 +48,8 @@ Every tagged release attaches, for `zopa-<tag>.wasm`:
 
 ```bash
 tag=v1.0.0
-# releases up to v0.8.0 were built and signed as kanywst/zopa;
-# later releases are signed as dyokto/zopa
-repo=kanywst/zopa
+# releases up to v0.8.0 were built and signed as kanywst/zopa
+repo=dyokto/zopa
 base="https://github.com/$repo/releases/download/$tag"
 curl -fsSLO \
   "$base/zopa-$tag.wasm" \
