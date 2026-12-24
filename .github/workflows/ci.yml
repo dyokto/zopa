@@ -29,8 +29,8 @@ jobs:
       - name: zig build (release-small)
         run: zig build --release=small
 
-      # The README quotes ~75 KB; release-small measured 77,225 bytes on
-      # zig 0.17.0 when this ceiling was set, so it leaves ~1.5 KB of
+      # The README quotes ~76 KB; release-small measured 78,296 bytes on
+      # zig 0.17.0 when it was last updated, so the ceiling leaves ~0.5 KB of
       # headroom. Raise it in the same PR that explains the growth.
       - name: report wasm size
         env:

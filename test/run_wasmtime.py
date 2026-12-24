@@ -189,6 +189,15 @@ ref_age = {"type": "ref", "path": ["input", "age"]}
 check("bare literal true -> allow", decide({}, {"type": "value", "value": True}), 1)
 check("bare literal false -> deny", decide({}, {"type": "value", "value": False}), 0)
 
+# Each of these would allow without looking at the condition.
+no = [{"type": "value", "value": False}]
+for name, fields in (
+    ("misspelled rule body", {"bdoy": no}),
+    ("default that is not a boolean", {"default": "false"}),
+    ("default rule with a body", {"default": True, "body": no}),
+):
+    check(f"{name} -> -1", decide({}, {"type": "module", "rules": [dict(type="rule", name="allow", **fields)]}), -1)
+
 check(
     "compare eq -> allow",
     decide(

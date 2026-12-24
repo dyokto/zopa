@@ -63,6 +63,37 @@ function decideTarget(input, ast, target) {
   }
 }
 
+// The surface docs/stability.md promises: each function export with its
+// parameter count, and the imports a host has to provide. Changing a
+// line here is a breaking change.
+const EXPORTS = {
+  evaluate: 4,
+  evaluate_addressed: 8,
+  evaluate_compiled: 3,
+  evaluate_compiled_addressed: 7,
+  evaluate_target: 6,
+  free: 1,
+  malloc: 1,
+  policy_compile: 2,
+  policy_release: 1,
+  proxy_abi_version_0_2_1: 0,
+  proxy_on_configure: 2,
+  proxy_on_context_create: 2,
+  proxy_on_done: 1,
+  proxy_on_memory_allocate: 1,
+  proxy_on_request_body: 3,
+  proxy_on_request_headers: 3,
+  proxy_on_response_headers: 3,
+  proxy_on_vm_start: 2,
+};
+const IMPORTS = [
+  'env.proxy_get_buffer_bytes',
+  'env.proxy_get_header_map_pairs',
+  'env.proxy_get_header_map_value',
+  'env.proxy_log',
+  'env.proxy_send_local_response',
+];
+
 let failed = 0;
 function check(name, got, expected) {
   if (got === expected) {
@@ -72,6 +103,38 @@ function check(name, got, expected) {
     failed++;
   }
 }
+
+const exported = Object.entries(instance.exports)
+  .filter(([, f]) => typeof f === 'function')
+  .map(([name, f]) => `${name}/${f.length}`)
+  .sort();
+check(
+  'exports match the 1.x contract',
+  exported.join(' '),
+  Object.entries(EXPORTS).map(([name, n]) => `${name}/${n}`).sort().join(' '),
+);
+check(
+  'imports match the 1.x contract',
+  WebAssembly.Module.imports(new WebAssembly.Module(bytes)).map((i) => `${i.module}.${i.name}`).sort().join(' '),
+  IMPORTS.join(' '),
+);
+
+// A misspelled member must not drop the condition it carries.
+check(
+  'misspelled rule body -> error',
+  decide({}, { type: 'module', rules: [{ type: 'rule', name: 'allow', bdoy: [{ type: 'value', value: false }] }] }),
+  -1,
+);
+check(
+  'default that is not a boolean -> error',
+  decide({}, { type: 'module', rules: [{ type: 'rule', name: 'allow', default: 'false' }] }),
+  -1,
+);
+check(
+  'default rule with a body -> error',
+  decide({}, { type: 'module', rules: [{ type: 'rule', name: 'allow', default: true, body: [{ type: 'value', value: false }] }] }),
+  -1,
+);
 
 // ---------------------------------------------------------------------------
 // 1. legacy bare expression -- a literal `true` is wrapped into a

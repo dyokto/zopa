@@ -2,6 +2,8 @@
 
 zopa's AST is plain JSON. Every node is an object with a `type` field and node-specific properties. The shape mirrors a useful subset of Rego.
 
+A node with a field that is not listed here is rejected when the AST is built (`error.UnknownMember`), so a misspelled `body` cannot leave a rule without its conditions.
+
 ## Module
 
 A complete policy:
@@ -51,12 +53,12 @@ A bare `Module` (or bare expression) is treated as a one-element bundle with `pa
 }
 ```
 
-| Field     | Meaning                                                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `name`    | Required. The rule name to dispatch against.                                                                             |
-| `default` | Optional, default `false`. When true, this rule's `value` is the fallback when no other rule with the same name fires.   |
-| `body`    | Optional. Implicit AND of expressions. Every entry must evaluate truthy for the rule to fire. Empty body = always fires. |
-| `value`   | Optional. Resolved when the body fires. Defaults to boolean `true`. Non-boolean values are treated as truthy.            |
+| Field     | Meaning                                                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`    | Required. The rule name to dispatch against.                                                                                                                       |
+| `default` | Optional boolean, default `false`. When true, this rule's `value` is the fallback when no other rule with the same name fires, and `body` must be absent or empty. |
+| `body`    | Optional. Implicit AND of expressions. Every entry must evaluate truthy for the rule to fire. Empty body = always fires.                                           |
+| `value`   | Optional. Resolved when the body fires. Defaults to boolean `true`. Non-boolean values are treated as truthy.                                                      |
 
 ## Rule dispatch
 

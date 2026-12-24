@@ -385,15 +385,14 @@ check_rejected envoy-targets-bad-empty.yaml          "empty targets list -> refu
 check_rejected envoy-targets-bad-unknown-phase.yaml  "unknown phase -> refused"
 check_rejected envoy-targets-bad-unknown-on-deny.yaml "unknown on_deny -> refused"
 check_rejected envoy-targets-bad-missing-rule.yaml   "target names a missing rule -> refused"
-# A bare AST carrying `targets` with no `policy` wrapper: the AST
-# builder ignores members it does not know, so this would otherwise
-# parse, take the defaults, and never read the targets that were
-# written.
+# A bare AST carrying `targets` with no `policy` wrapper.
 check_rejected envoy-targets-bad-no-wrapper.yaml     "targets without a policy wrapper -> refused"
 # OPA refuses these at compile time; a policy carrying one must stop the
 # filter from starting rather than load and decide something.
 check_rejected envoy-bad-unknown-builtin.yaml        "unknown builtin -> refused"
 check_rejected envoy-bad-builtin-arity.yaml          "builtin with the wrong arity -> refused"
+check_rejected envoy-bad-unknown-member.yaml         "misspelled rule body -> refused"
+check_rejected envoy-bad-default-body.yaml           "default rule with a body -> refused"
 
 if (( failed > 0 )); then
     echo

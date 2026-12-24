@@ -17,6 +17,10 @@ Four things moved in the ecosystem zopa lives in, and they shape what is worth b
 [authzen]: https://openid.net/specs/authorization-api-1_0.html
 [pw]: https://github.com/proxy-wasm/spec
 
+## Done in v1.0.0
+
+- **A stable surface.** [`docs/stability.md`](docs/stability.md) lists what 1.x keeps. Before freezing it, unknown fields in a policy or plugin configuration became an error: a misspelled `body` used to leave a rule that always allowed.
+
 ## Done in v0.8.0
 
 - **`some k, v in xs` and `every k, v in xs`.** `some` / `every` take an optional `key` binding the element's key as OPA does: an array's index, an object's key, a set element itself. This is the need goal 1 of `docs/proposals/composite-ref-iteration.md` named `pairs`, met without a tuple the body would have to index into. A binding named `input` is now rejected when the AST is built, as OPA rejects it. `zig build test-coverage` goes from 37/52 to 39/54.

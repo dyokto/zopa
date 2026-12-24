@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-zopa is pre-1.0. Only the latest tag receives security fixes.
+Only the latest release receives security fixes.
 
 ## Reporting a vulnerability
 
@@ -47,10 +47,9 @@ Every tagged release attaches, for `zopa-<tag>.wasm`:
 | `.cdx.json.sigstore.json` | Keyless cosign bundle over the SBOM. |
 
 ```bash
-tag=v0.8.0
-# releases up to v0.8.0 were built and signed as kanywst/zopa;
-# later releases are signed as dyokto/zopa
-repo=kanywst/zopa
+tag=v1.0.0
+# releases up to v0.8.0 were built and signed as kanywst/zopa
+repo=dyokto/zopa
 base="https://github.com/$repo/releases/download/$tag"
 curl -fsSLO \
   "$base/zopa-$tag.wasm" \
