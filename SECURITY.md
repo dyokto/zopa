@@ -42,7 +42,7 @@ Every tagged release attaches, for `zopa-<tag>.wasm`:
 | --------------------------------- | ------------------------------------------------------------ |
 | `.sha256` | Checksum of the wasm. |
 | `.sigstore.json` | Keyless cosign bundle over the wasm. |
-| `.intoto.jsonl` | SLSA v1.0 build provenance, generated in an isolated builder. |
+| `.intoto.jsonl` | SLSA v1.0 build provenance, attested by the release workflow. |
 | `.cdx.json` | CycloneDX SBOM: the artifact's hash, licence and toolchain. |
 | `.cdx.json.sigstore.json` | Keyless cosign bundle over the SBOM. |
 
@@ -93,11 +93,13 @@ Steps 3 and 4 are the ones people skip. A signed artifact beside an SBOM you hav
 The fifth asset, `.intoto.jsonl`, is SLSA v1.0 build provenance and is verified with a different tool -- `cosign verify-blob` does not read it. It states which workflow, at which commit, produced the artifact:
 
 ```bash
-slsa-verifier verify-artifact "zopa-$tag.wasm" \
-  --provenance-path "zopa-$tag.wasm.intoto.jsonl" \
-  --source-uri "github.com/$repo" \
-  --source-tag "$tag"
+gh attestation verify "zopa-$tag.wasm" \
+  --repo "$repo" \
+  --signer-workflow "$repo/.github/workflows/release.yml" \
+  --source-ref "refs/tags/$tag"
 ```
+
+Add `--bundle "zopa-$tag.wasm.intoto.jsonl"` to read the release asset instead of GitHub's attestation store. Releases up to v0.8.0 used `slsa-github-generator`; verify those with `slsa-verifier verify-artifact`, as in [docs/quickstart.md](docs/quickstart.md#verify-a-release).
 
 The signature says the release workflow signed these bytes; the provenance says what built them. They answer different questions and neither substitutes for the other.
 

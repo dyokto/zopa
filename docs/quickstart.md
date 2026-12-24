@@ -105,7 +105,7 @@ error (-1): treated as deny
 
 ## Verify a release
 
-Each release has the module signed keylessly with cosign (`zopa-<tag>.wasm.sigstore.json`), a CycloneDX SBOM with its own signature, and SLSA v1.0 provenance (`zopa-<tag>.wasm.intoto.jsonl`) from `slsa-github-generator`. Releases up to v0.8.0 were built and signed as `kanywst/zopa`, before the repository moved; later releases are signed as `dyokto/zopa`.
+Each release has the module signed keylessly with cosign (`zopa-<tag>.wasm.sigstore.json`), a CycloneDX SBOM with its own signature, and SLSA v1.0 provenance (`zopa-<tag>.wasm.intoto.jsonl`). Releases up to v0.8.0 were built and signed as `kanywst/zopa`, before the repository moved; later releases are signed as `dyokto/zopa`.
 
 <!-- test: skip -->
 ```console
@@ -125,7 +125,7 @@ Verifying artifact zopa-v0.8.0.wasm: PASSED
 PASSED: SLSA verification passed
 ```
 
-The provenance is a release asset, not a GitHub attestation, so `gh attestation verify` finds nothing for it. [SECURITY.md](../SECURITY.md#verifying-a-release) also checks the SBOM signature and that the SBOM describes this module.
+Up to v0.8.0 the provenance came from `slsa-github-generator` and is only a release asset. From v1.0.0 it is a GitHub attestation, checked with `gh attestation verify`. [SECURITY.md](../SECURITY.md#verifying-a-release) also checks the SBOM signature and that the SBOM describes this module.
 
 ## Next
 
