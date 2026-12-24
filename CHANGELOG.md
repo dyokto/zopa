@@ -22,6 +22,7 @@ Release build: **78296 bytes (~76 KB)**, up 1071 from v0.8.0, mostly for the fie
 
 - **Unknown fields are refused when the policy is built** (`error.UnknownMember`), in every AST node, the `policy` wrapper and each `targets` entry. They were skipped, so a rule whose `body` was misspelled had no conditions and always allowed.
 - **A `default` that is not a boolean, and a `default` rule with conditions in its `body`, are refused** (`error.InvalidDefault`, `error.DefaultWithBody`). The first read as `false`; the second never looked at the body.
+- Build provenance comes from `actions/attest-build-provenance` instead of `slsa-github-generator`, whose isolated builder it does not have: the release workflow now attests its own build. Verify it with `gh attestation verify`, not `slsa-verifier`; [SECURITY.md](SECURITY.md) has the command.
 - Repository moved from `kanywst/zopa` to `dyokto/zopa`. GitHub redirects the old URL, and `build.zig.zon` never carried the owner, so clones and `zig fetch` keep working. The next release is signed as `dyokto/zopa`; [SECURITY.md](SECURITY.md) shows which identity to verify for which release. Images built from the next push publish to `ghcr.io/dyokto/zopa`; the `ghcr.io/kanywst/zopa` tags stay where they are.
 
 ### Fixed
