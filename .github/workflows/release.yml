@@ -125,6 +125,13 @@ jobs:
         with:
           name: wasm
 
+      # What is signed and attested below must be what the build job made.
+      - name: check the wasm against the build job's digest
+        env:
+          WASM_NAME: ${{ needs.build.outputs.wasm-name }}
+          WASM_SHA256: ${{ needs.build.outputs.wasm-sha256 }}
+        run: echo "${WASM_SHA256}  ${WASM_NAME}" | sha256sum -c -
+
       - name: sign
         # cosign v4 emits a single sigstore bundle (.sigstore.json) by default;
         # --output-signature / --output-certificate are deprecated and ignored.
