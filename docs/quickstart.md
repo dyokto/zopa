@@ -19,11 +19,11 @@ Each release attaches the module as `zopa-<tag>.wasm` with a SHA-256 file. This 
 
 <!-- test: skip -->
 ```console
-$ curl -fsSLO https://github.com/dyokto/zopa/releases/download/v0.8.0/zopa-v0.8.0.wasm
-$ curl -fsSLO https://github.com/dyokto/zopa/releases/download/v0.8.0/zopa-v0.8.0.wasm.sha256
-$ shasum -a 256 -c zopa-v0.8.0.wasm.sha256
-zopa-v0.8.0.wasm: OK
-$ mv zopa-v0.8.0.wasm zopa.wasm
+$ curl -fsSLO https://github.com/dyokto/zopa/releases/download/v1.0.0/zopa-v1.0.0.wasm
+$ curl -fsSLO https://github.com/dyokto/zopa/releases/download/v1.0.0/zopa-v1.0.0.wasm.sha256
+$ shasum -a 256 -c zopa-v1.0.0.wasm.sha256
+zopa-v1.0.0.wasm: OK
+$ mv zopa-v1.0.0.wasm zopa.wasm
 ```
 
 ### Build from source
@@ -109,23 +109,34 @@ Each release has the module signed keylessly with cosign (`zopa-<tag>.wasm.sigst
 
 <!-- test: skip -->
 ```console
-$ gh release download v0.8.0 -R dyokto/zopa
+$ gh release download v1.0.0 -R dyokto/zopa
 $ cosign verify-blob \
-    --bundle zopa-v0.8.0.wasm.sigstore.json \
-    --certificate-identity https://github.com/kanywst/zopa/.github/workflows/release.yml@refs/tags/v0.8.0 \
+    --bundle zopa-v1.0.0.wasm.sigstore.json \
+    --certificate-identity https://github.com/dyokto/zopa/.github/workflows/release.yml@refs/tags/v1.0.0 \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-    zopa-v0.8.0.wasm
+    zopa-v1.0.0.wasm
 Verified OK
+$ gh attestation verify zopa-v1.0.0.wasm --repo dyokto/zopa \
+    --signer-workflow dyokto/zopa/.github/workflows/release.yml \
+    --source-ref refs/tags/v1.0.0
+Loaded digest sha256:e913876093ac778387b2013c5c06896c51610b69dc3e491de5cd96b63c9305b1 for file://zopa-v1.0.0.wasm
+Loaded 1 attestation from GitHub API
+...
+✓ Verification succeeded!
+```
+
+Up to v0.8.0 the provenance came from `slsa-github-generator`. Those releases have no GitHub attestation, so check the release asset with `slsa-verifier`:
+
+<!-- test: skip -->
+```console
 $ slsa-verifier verify-artifact zopa-v0.8.0.wasm \
     --provenance-path zopa-v0.8.0.wasm.intoto.jsonl \
     --source-uri github.com/kanywst/zopa --source-tag v0.8.0
-Verified build using builder "https://github.com/slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@refs/tags/v2.1.0" at commit 0158cdc232f8fd59f55322ae6efbea1ecdb2ca84
-Verifying artifact zopa-v0.8.0.wasm: PASSED
-
+...
 PASSED: SLSA verification passed
 ```
 
-Up to v0.8.0 the provenance came from `slsa-github-generator` and is only a release asset. From v1.0.0 it is a GitHub attestation, checked with `gh attestation verify`. [SECURITY.md](../SECURITY.md#verifying-a-release) also checks the SBOM signature and that the SBOM describes this module.
+[SECURITY.md](../SECURITY.md#verifying-a-release) also checks the SBOM signature and that the SBOM describes this module.
 
 ## Next
 
