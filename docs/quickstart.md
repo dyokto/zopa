@@ -119,8 +119,6 @@ Verified OK
 $ gh attestation verify zopa-v1.0.0.wasm --repo dyokto/zopa \
     --signer-workflow dyokto/zopa/.github/workflows/release.yml \
     --source-ref refs/tags/v1.0.0
-Loaded digest sha256:e913876093ac778387b2013c5c06896c51610b69dc3e491de5cd96b63c9305b1 for file://zopa-v1.0.0.wasm
-Loaded 1 attestation from GitHub API
 ...
 ✓ Verification succeeded!
 ```
